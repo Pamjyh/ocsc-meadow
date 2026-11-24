@@ -535,13 +535,25 @@
   }
 
   .exams-tab-btn {
+    flex-direction: column;
     justify-content: center;
-    padding: 6px 6px;
+    text-align: center;
+    padding: 8px 4px;
     gap: 4px;
-    font-size: 0.78rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 0.74rem;
+    line-height: 1.25;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .exam-card-actions {
+    flex-direction: column;
+  }
+
+  .exam-btn-timed,
+  .exam-btn-practice {
+    width: 100%;
+    flex: none;
   }
 
   .md-table-wrap {

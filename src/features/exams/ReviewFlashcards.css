@@ -331,6 +331,7 @@
   .review-mode-btn {
     padding: 6px 8px;
     font-size: 0.78rem;
+    line-height: 1.25;
     text-align: center;
   }
 
