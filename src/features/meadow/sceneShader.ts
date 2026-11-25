@@ -29,6 +29,7 @@ uniform sampler2D uCloudTex;
 uniform float uTime;
 uniform float uHour;
 uniform float uMode;
+uniform float uFocalX;
 uniform vec2 uCanvasSize;
 uniform vec2 uImgSize;
 
@@ -59,7 +60,7 @@ float fbm3(vec2 p) {
   return v;
 }
 
-vec2 coverUv(vec2 uv, vec2 canvasSize, vec2 imgSize) {
+vec2 coverUv(vec2 uv, vec2 canvasSize, vec2 imgSize, float focalX) {
   float canvasAspect = canvasSize.x / max(canvasSize.y, 1.0);
   float imgAspect = imgSize.x / max(imgSize.y, 1.0);
   vec2 scale = vec2(1.0);
@@ -68,7 +69,9 @@ vec2 coverUv(vec2 uv, vec2 canvasSize, vec2 imgSize) {
   } else {
     scale.x = canvasAspect / imgAspect;
   }
-  return vec2((uv.x - 0.5) * scale.x + 0.5, (uv.y - 0.5) * scale.y + 0.5);
+  float xOffset = clamp(focalX - 0.5 * scale.x, 0.0, 1.0 - scale.x);
+  float yOffset = 0.5 * (1.0 - scale.y);
+  return vec2(xOffset + uv.x * scale.x, yOffset + uv.y * scale.y);
 }
 
 // 6 circular 24-hour keyframes:
@@ -98,7 +101,7 @@ float warmLampGlow(vec2 uv, vec2 pos, float radius, float aspect) {
 }
 
 void main() {
-  vec2 uv = coverUv(vUv, uCanvasSize, uImgSize);
+  vec2 uv = coverUv(vUv, uCanvasSize, uImgSize, uFocalX);
   float h = mod(uHour, 24.0);
   float aspect = uImgSize.x / max(uImgSize.y, 1.0);
 
@@ -604,6 +607,7 @@ export async function mountLivingSceneShader(
   shaderMode: LivingShaderMode,
   initialPaused: boolean,
   initialHour: number,
+  focalX = 0.5,
 ): Promise<LivingSceneHandle | null> {
   const gl = canvas.getContext('webgl', {
     alpha: false,
@@ -672,6 +676,7 @@ export async function mountLivingSceneShader(
   gl.uniform1i(gl.getUniformLocation(program, 'uCloudTex'), 1);
 
   gl.uniform1f(gl.getUniformLocation(program, 'uMode'), shaderMode);
+  gl.uniform1f(gl.getUniformLocation(program, 'uFocalX'), focalX);
   gl.uniform2f(gl.getUniformLocation(program, 'uImgSize'), asset.width, asset.height);
 
   const uTime = gl.getUniformLocation(program, 'uTime');
@@ -722,8 +727,19 @@ export async function mountLivingSceneShader(
     rafId = window.requestAnimationFrame(tick);
   };
 
+  let orientationTimer = 0;
   const onResize = () => renderFrame();
+  const onOrientation = () => {
+    renderFrame();
+    window.clearTimeout(orientationTimer);
+    orientationTimer = window.setTimeout(() => {
+      if (!destroyed) renderFrame();
+    }, 150);
+  };
   window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onOrientation);
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+  ro?.observe(canvas);
 
   renderFrame();
   if (!paused) {
@@ -752,7 +768,10 @@ export async function mountLivingSceneShader(
     destroy() {
       destroyed = true;
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(orientationTimer);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onOrientation);
+      ro?.disconnect();
       gl.deleteTexture(asset.texture);
       gl.deleteTexture(cloudAsset.texture);
       gl.deleteBuffer(buffer);

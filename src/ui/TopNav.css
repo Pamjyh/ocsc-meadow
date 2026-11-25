@@ -490,6 +490,58 @@
   border-color: rgba(160, 210, 255, 0.58);
 }
 
+/* Landscape phones (769px-1080px, e.g. iPhone 13 landscape 844x390) & tablets: compact action buttons so TopNav tabs NEVER overflow */
+@media (max-width: 1080px) {
+  .top-nav {
+    padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .top-nav-inner {
+    gap: 8px;
+    padding: 5px 7px 5px 9px;
+  }
+
+  .top-nav-brand {
+    font-size: 0.9rem;
+    gap: 6px;
+  }
+
+  .top-nav-link {
+    padding: 4px 10px 4px 4px;
+    gap: 5px;
+    font-size: 0.84rem;
+  }
+
+  .scene-btn-label,
+  .zen-btn-label,
+  .cmdk-nav-kbd,
+  .focus-btn-label {
+    display: none;
+  }
+
+  .top-nav-cmdk-btn,
+  .top-nav-zen-btn,
+  .top-nav-sfx-btn,
+  .top-nav-scene-btn,
+  .top-nav-focus-btn {
+    min-height: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 4px;
+    justify-content: center;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .top-nav {
+    top: calc(6px + env(safe-area-inset-top, 0px));
+  }
+
+  .top-nav-brand > span {
+    max-width: 112px;
+  }
+}
+
 /* Mobile floating bottom tab bar (iPhone 320-430px, Samsung/Android 360-412px, iPad mini <= 768px) */
 @media (max-width: 768px) {
   .top-nav {

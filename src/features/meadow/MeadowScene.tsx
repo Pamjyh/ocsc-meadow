@@ -74,6 +74,7 @@ export function MeadowScene({
         scene.shaderMode,
         shouldPause,
         hourFloat,
+        scene.focalX,
       )
         .then((handle) => {
           if (cancelled) {

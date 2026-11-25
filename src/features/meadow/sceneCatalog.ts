@@ -20,6 +20,8 @@ export interface SceneOption {
   previewUrl: string;
   /** 0 = original 24h MeadowShader, 1..8 = 24h living SceneShader modes */
   shaderMode: 0 | LivingShaderMode;
+  /** Horizontal hero focal point [0..1] for smart portrait mobile cover framing */
+  focalX: number;
   objectPosition: string;
 }
 
@@ -31,63 +33,72 @@ export const SCENE_CATALOG: readonly SceneOption[] = [
     ariaLabel: 'พื้นหลังที่ 1',
     previewUrl: './meadow-bg.webp',
     shaderMode: 0,
-    objectPosition: 'center bottom',
+    focalX: 0.5,
+    objectPosition: '50% bottom',
   },
   {
     id: 'scene-1',
     ariaLabel: 'พื้นหลังที่ 2',
     previewUrl: './bg-scene-1.jpg',
     shaderMode: 1,
-    objectPosition: 'center center',
+    focalX: 0.5,
+    objectPosition: '50% center',
   },
   {
     id: 'scene-2',
     ariaLabel: 'พื้นหลังที่ 3',
     previewUrl: './bg-scene-2.jpg',
     shaderMode: 2,
-    objectPosition: 'center center',
+    focalX: 0.5,
+    objectPosition: '50% center',
   },
   {
     id: 'scene-3',
     ariaLabel: 'พื้นหลังที่ 4',
     previewUrl: './bg-scene-3.jpg',
     shaderMode: 3,
-    objectPosition: 'center center',
+    focalX: 0.54,
+    objectPosition: '54% center',
   },
   {
     id: 'scene-4',
     ariaLabel: 'พื้นหลังที่ 5',
     previewUrl: './bg-scene-4.jpg',
     shaderMode: 4,
-    objectPosition: 'center center',
+    focalX: 0.44,
+    objectPosition: '44% center',
   },
   {
     id: 'scene-5',
     ariaLabel: 'พื้นหลังที่ 6',
     previewUrl: './bg-scene-5.jpg',
     shaderMode: 5,
-    objectPosition: 'center center',
+    focalX: 0.76,
+    objectPosition: '76% center',
   },
   {
     id: 'scene-6',
     ariaLabel: 'พื้นหลังที่ 7',
     previewUrl: './bg-scene-6.jpg',
     shaderMode: 6,
-    objectPosition: 'center center',
+    focalX: 0.5,
+    objectPosition: '50% center',
   },
   {
     id: 'scene-7',
     ariaLabel: 'พื้นหลังที่ 8',
     previewUrl: './bg-scene-7.jpg',
     shaderMode: 7,
-    objectPosition: 'center center',
+    focalX: 0.24,
+    objectPosition: '24% center',
   },
   {
     id: 'scene-8',
     ariaLabel: 'พื้นหลังที่ 9',
     previewUrl: './bg-scene-8.jpg',
     shaderMode: 8,
-    objectPosition: 'center center',
+    focalX: 0.28,
+    objectPosition: '28% center',
   },
 ] as const;
 

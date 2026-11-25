@@ -475,8 +475,19 @@ export async function mountMeadowShader(
     rafId = window.requestAnimationFrame(tick);
   };
 
+  let orientationTimer = 0;
   const onResize = () => renderFrame();
+  const onOrientation = () => {
+    renderFrame();
+    window.clearTimeout(orientationTimer);
+    orientationTimer = window.setTimeout(() => {
+      if (!destroyed) renderFrame();
+    }, 150);
+  };
   window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onOrientation);
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+  ro?.observe(canvas);
 
   renderFrame();
   if (!paused) {
@@ -505,7 +516,10 @@ export async function mountMeadowShader(
     destroy() {
       destroyed = true;
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(orientationTimer);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onOrientation);
+      ro?.disconnect();
       gl.deleteTexture(baseAsset.texture);
       gl.deleteTexture(cloudAsset.texture);
       gl.deleteTexture(maskAsset.texture);
