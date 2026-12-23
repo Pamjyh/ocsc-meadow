@@ -8,10 +8,10 @@ import {
 } from '../srsEngine';
 
 describe('srsEngine & OCSC Flashcards', () => {
-  it('provides 24 curated OCSC flashcards across law, english, and analytical subjects', () => {
-    expect(OCSC_FLASHCARDS).toHaveLength(24);
+  it('provides 36 curated OCSC flashcards across law, english, and analytical subjects', () => {
+    expect(OCSC_FLASHCARDS).toHaveLength(36);
     const ids = new Set(OCSC_FLASHCARDS.map((c) => c.id));
-    expect(ids.size).toBe(24);
+    expect(ids.size).toBe(36);
   });
 
   it('schedules spaced repetition intervals cleanly for ratings 1..4', () => {

@@ -29,6 +29,7 @@ import {
   scheduleSrsReview,
   type SrsRating,
 } from './srsEngine';
+import { MixedDrillPanel } from './MixedDrillPanel';
 import './ReviewFlashcards.css';
 
 interface ReviewFlashcardsPanelProps {
@@ -45,7 +46,7 @@ const RATING_LABELS: readonly { rating: SrsRating; label: string; keyHint: strin
 ];
 
 export function ReviewFlashcardsPanel({ subjectFilter }: ReviewFlashcardsPanelProps) {
-  const [subMode, setSubMode] = useState<'flashcards' | 'mistakes'>('flashcards');
+  const [subMode, setSubMode] = useState<'flashcards' | 'mistakes' | 'drill'>('flashcards');
   const [customCards, setCustomCards] = useState<StudyFlashcard[]>(loadCustomFlashcards);
   const [srsMap, setSrsMap] = useState<FlashcardSrsMap>(loadFlashcardSrsMap);
   const [mistakes, setMistakes] = useState<MistakeRecord[]>(loadMistakes);
@@ -197,6 +198,17 @@ export function ReviewFlashcardsPanel({ subjectFilter }: ReviewFlashcardsPanelPr
           >
             📌 สมุดข้อที่ทำผิด ({filteredMistakes.length})
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subMode === 'drill'}
+            className={`review-mode-btn${
+              subMode === 'drill' ? ' review-mode-btn--active' : ''
+            }`}
+            onClick={() => setSubMode('drill')}
+          >
+            🎲 ฝึกสลับวิชา (Mixed)
+          </button>
         </div>
 
         <div className="review-stats-row">
@@ -207,15 +219,21 @@ export function ReviewFlashcardsPanel({ subjectFilter }: ReviewFlashcardsPanelPr
                 จำแม่นแล้ว {masteredCount}/{filteredCards.length}
               </span>
             </>
-          ) : (
+          ) : subMode === 'mistakes' ? (
             <span className="exam-chip">
               ถึงรอบทบทวน {dueMistakesCount}/{filteredMistakes.length} ข้อ
+            </span>
+          ) : (
+            <span className="exam-chip exam-chip--pass">
+              เฉลยละเอียดทันที + บันทึกข้อผิดอัตโนมัติ
             </span>
           )}
         </div>
       </div>
 
-      {subMode === 'flashcards' ? (
+      {subMode === 'drill' ? (
+        <MixedDrillPanel subjectFilter={subjectFilter} />
+      ) : subMode === 'flashcards' ? (
         activeCard ? (
           <div className="fc-stage">
             <div className="fc-scene">
