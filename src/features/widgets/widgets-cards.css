@@ -349,6 +349,13 @@
   outline: none;
 }
 
+.sticky-title-input:focus-visible,
+.sticky-body-input:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
 .sticky-palette {
   display: inline-flex;
   gap: 6px;

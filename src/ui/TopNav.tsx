@@ -120,6 +120,7 @@ export function TopNav({
           <button
             type="button"
             data-nav-tab="dashboard"
+            aria-current={route.name === 'dashboard' ? 'page' : undefined}
             className={`top-nav-link${route.name === 'dashboard' ? ' top-nav-link--active' : ''}`}
             onClick={() => onNavigate({ name: 'dashboard' })}
           >
@@ -129,6 +130,7 @@ export function TopNav({
           <button
             type="button"
             data-nav-tab="study"
+            aria-current={route.name === 'study' ? 'page' : undefined}
             className={`top-nav-link${route.name === 'study' ? ' top-nav-link--active' : ''}`}
             onClick={() => onNavigate({ name: 'study', docId: null })}
           >
@@ -138,6 +140,7 @@ export function TopNav({
           <button
             type="button"
             data-nav-tab="exams"
+            aria-current={isExams ? 'page' : undefined}
             className={`top-nav-link${isExams ? ' top-nav-link--active' : ''}`}
             onClick={() => onNavigate({ name: 'exams', tab: 'interactive' })}
           >
@@ -151,11 +154,15 @@ export function TopNav({
             type="button"
             className="top-nav-cmdk-btn"
             onClick={onOpenCommandPalette}
-            aria-label="เปิดหน้าต่างค้นหาและคำสั่งด่วน (⌘K)"
+            aria-label="เปิดหน้าต่างค้นหาและคำสั่งด่วน"
             title="ค้นหาบทเรียนและคำสั่งด่วน (⌘K / Ctrl+K)"
           >
             <span aria-hidden="true">🔍</span>
-            <kbd className="cmdk-nav-kbd">⌘K</kbd>
+            <kbd className="cmdk-nav-kbd">
+              {typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
+                ? '⌘K'
+                : 'Ctrl K'}
+            </kbd>
           </button>
 
           <div className="scene-picker-wrap" ref={pickerWrapRef}>
