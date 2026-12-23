@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   BootstrapPayload,
   ExamMode,
@@ -18,6 +18,7 @@ interface ExamsHubViewProps {
   bootstrap: BootstrapPayload;
   progress: UserProgress;
   activeTab: 'interactive' | 'pdf' | 'review';
+  activeSubject?: string;
   onNavigate: (route: AppRoute) => void;
   onStartExam: (examId: string, mode: ExamMode) => void;
   onUpdateProgress: (updater: (prev: UserProgress) => UserProgress) => void;
@@ -42,13 +43,27 @@ export function ExamsHubView({
   bootstrap,
   progress,
   activeTab,
+  activeSubject,
   onNavigate,
   onStartExam,
   onUpdateProgress,
 }: ExamsHubViewProps) {
   const { subjects, exams, pdfExams } = bootstrap;
-  const [subjectFilter, setSubjectFilter] = useState<string>('all');
+  const [subjectFilter, setSubjectFilter] = useState<string>(activeSubject ?? 'all');
   const [selectedPdfId, setSelectedPdfId] = useState<string>(pdfExams[0]?.id ?? '');
+
+  useEffect(() => {
+    setSubjectFilter(activeSubject ?? 'all');
+  }, [activeSubject]);
+
+  const handleSelectSubject = (next: string) => {
+    setSubjectFilter(next);
+    onNavigate(
+      next === 'all'
+        ? { name: 'exams', tab: activeTab }
+        : { name: 'exams', tab: activeTab, subject: next },
+    );
+  };
 
   const filteredExams = useMemo(
     () =>
@@ -108,7 +123,13 @@ export function ExamsHubView({
             role="tab"
             aria-selected={activeTab === 'interactive'}
             className={`exams-tab-btn${activeTab === 'interactive' ? ' exams-tab-btn--active' : ''}`}
-            onClick={() => onNavigate({ name: 'exams', tab: 'interactive' })}
+            onClick={() =>
+              onNavigate(
+                subjectFilter === 'all'
+                  ? { name: 'exams', tab: 'interactive' }
+                  : { name: 'exams', tab: 'interactive', subject: subjectFilter },
+              )
+            }
           >
             <LiquidGlassIcon name="exam" tone="amber" size="sm" shape="circle" />
             <span>ทำในเว็บ ({exams.length})</span>
@@ -118,7 +139,13 @@ export function ExamsHubView({
             role="tab"
             aria-selected={activeTab === 'pdf'}
             className={`exams-tab-btn${activeTab === 'pdf' ? ' exams-tab-btn--active' : ''}`}
-            onClick={() => onNavigate({ name: 'exams', tab: 'pdf' })}
+            onClick={() =>
+              onNavigate(
+                subjectFilter === 'all'
+                  ? { name: 'exams', tab: 'pdf' }
+                  : { name: 'exams', tab: 'pdf', subject: subjectFilter },
+              )
+            }
           >
             <LiquidGlassIcon name="pdf" tone="coral" size="sm" shape="circle" />
             <span>ชุด PDF ({pdfExams.length})</span>
@@ -128,7 +155,13 @@ export function ExamsHubView({
             role="tab"
             aria-selected={activeTab === 'review'}
             className={`exams-tab-btn${activeTab === 'review' ? ' exams-tab-btn--active' : ''}`}
-            onClick={() => onNavigate({ name: 'exams', tab: 'review' })}
+            onClick={() =>
+              onNavigate(
+                subjectFilter === 'all'
+                  ? { name: 'exams', tab: 'review' }
+                  : { name: 'exams', tab: 'review', subject: subjectFilter },
+              )
+            }
           >
             <LiquidGlassIcon name="award" tone="meadow" size="sm" shape="circle" />
             <span>ทบทวน &amp; แฟลชการ์ด</span>
@@ -140,7 +173,7 @@ export function ExamsHubView({
         <button
           type="button"
           className={`exams-filter-pill${subjectFilter === 'all' ? ' exams-filter-pill--active' : ''}`}
-          onClick={() => setSubjectFilter('all')}
+          onClick={() => handleSelectSubject('all')}
         >
           ทุกหมวดวิชา
         </button>
@@ -149,7 +182,7 @@ export function ExamsHubView({
             key={s.code}
             type="button"
             className={`exams-filter-pill${subjectFilter === s.code ? ' exams-filter-pill--active' : ''}`}
-            onClick={() => setSubjectFilter(s.code)}
+            onClick={() => handleSelectSubject(s.code)}
           >
             {s.shortTitle}
           </button>

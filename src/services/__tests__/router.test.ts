@@ -13,8 +13,18 @@ describe('hash router', () => {
     expect(parseHash('#/study/doc_01')).toEqual({ name: 'study', docId: 'doc_01' });
   });
 
-  it('parses exam tabs and exam runner routes', () => {
+  it('parses exam tabs, optional subject filter, and exam runner routes', () => {
     expect(parseHash('#/exams')).toEqual({ name: 'exams', tab: 'interactive' });
+    expect(parseHash('#/exams?subject=law')).toEqual({
+      name: 'exams',
+      tab: 'interactive',
+      subject: 'law',
+    });
+    expect(parseHash('#/exams/pdf?subject=english')).toEqual({
+      name: 'exams',
+      tab: 'pdf',
+      subject: 'english',
+    });
     expect(parseHash('#/exams/pdf')).toEqual({ name: 'exams', tab: 'pdf' });
     expect(parseHash('#/exams/review')).toEqual({ name: 'exams', tab: 'review' });
     expect(parseHash('#/exams/exam_math_01')).toEqual({
@@ -29,7 +39,9 @@ describe('hash router', () => {
       { name: 'study' as const, docId: null },
       { name: 'study' as const, docId: 'doc_math_01' },
       { name: 'exams' as const, tab: 'interactive' as const },
+      { name: 'exams' as const, tab: 'interactive' as const, subject: 'law' },
       { name: 'exams' as const, tab: 'pdf' as const },
+      { name: 'exams' as const, tab: 'pdf' as const, subject: 'english' },
       { name: 'exams' as const, tab: 'review' as const },
       { name: 'exam-runner' as const, examId: 'exam_law_01' },
     ];

@@ -3,11 +3,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export type AppRoute =
   | { name: 'dashboard' }
   | { name: 'study'; docId: string | null }
-  | { name: 'exams'; tab: 'interactive' | 'pdf' | 'review' }
+  | { name: 'exams'; tab: 'interactive' | 'pdf' | 'review'; subject?: string }
   | { name: 'exam-runner'; examId: string };
 
 export function parseHash(rawHash: string): AppRoute {
-  const cleaned = rawHash.replace(/^#\/?/, '').trim();
+  const withoutPrefix = rawHash.replace(/^#\/?/, '').trim();
+  if (!withoutPrefix) {
+    return { name: 'dashboard' };
+  }
+
+  const [pathPart = '', queryPart = ''] = withoutPrefix.split('?');
+  const cleaned = pathPart.trim();
   if (!cleaned) {
     return { name: 'dashboard' };
   }
@@ -15,15 +21,29 @@ export function parseHash(rawHash: string): AppRoute {
   const segments = cleaned.split('/').filter(Boolean);
   const first = segments[0];
   const second = segments[1] ? decodeURIComponent(segments[1]) : null;
+  const params = new URLSearchParams(queryPart);
+  const subjectParam = params.get('subject')?.trim() || undefined;
 
   if (first === 'study') {
     return { name: 'study', docId: second };
   }
 
   if (first === 'exams') {
-    if (!second) return { name: 'exams', tab: 'interactive' };
-    if (second === 'pdf') return { name: 'exams', tab: 'pdf' };
-    if (second === 'review') return { name: 'exams', tab: 'review' };
+    if (!second) {
+      return subjectParam
+        ? { name: 'exams', tab: 'interactive', subject: subjectParam }
+        : { name: 'exams', tab: 'interactive' };
+    }
+    if (second === 'pdf') {
+      return subjectParam
+        ? { name: 'exams', tab: 'pdf', subject: subjectParam }
+        : { name: 'exams', tab: 'pdf' };
+    }
+    if (second === 'review') {
+      return subjectParam
+        ? { name: 'exams', tab: 'review', subject: subjectParam }
+        : { name: 'exams', tab: 'review' };
+    }
     return { name: 'exam-runner', examId: second };
   }
 
@@ -36,12 +56,17 @@ export function buildHash(route: AppRoute): string {
       return '#/';
     case 'study':
       return route.docId ? `#/study/${encodeURIComponent(route.docId)}` : '#/study';
-    case 'exams':
-      return route.tab === 'pdf'
-        ? '#/exams/pdf'
-        : route.tab === 'review'
-          ? '#/exams/review'
-          : '#/exams';
+    case 'exams': {
+      const base =
+        route.tab === 'pdf'
+          ? '#/exams/pdf'
+          : route.tab === 'review'
+            ? '#/exams/review'
+            : '#/exams';
+      return route.subject && route.subject !== 'all'
+        ? `${base}?subject=${encodeURIComponent(route.subject)}`
+        : base;
+    }
     case 'exam-runner':
       return `#/exams/${encodeURIComponent(route.examId)}`;
   }
@@ -50,7 +75,9 @@ export function buildHash(route: AppRoute): string {
 export function isSameRoute(a: AppRoute, b: AppRoute): boolean {
   if (a.name !== b.name) return false;
   if (a.name === 'study' && b.name === 'study') return a.docId === b.docId;
-  if (a.name === 'exams' && b.name === 'exams') return a.tab === b.tab;
+  if (a.name === 'exams' && b.name === 'exams') {
+    return a.tab === b.tab && (a.subject ?? '') === (b.subject ?? '');
+  }
   if (a.name === 'exam-runner' && b.name === 'exam-runner') return a.examId === b.examId;
   return true;
 }

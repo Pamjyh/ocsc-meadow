@@ -597,6 +597,7 @@ export function App() {
                       bootstrap={bootstrap}
                       progress={progress}
                       activeTab={route.tab}
+                      activeSubject={route.subject}
                       onNavigate={navigate}
                       onStartExam={handleStartExam}
                       onUpdateProgress={updateProgress}

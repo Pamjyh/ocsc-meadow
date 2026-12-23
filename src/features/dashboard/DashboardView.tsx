@@ -370,7 +370,13 @@ export function DashboardView({
                     <button
                       type="button"
                       className="dash-mini-btn"
-                      onClick={() => onNavigate({ name: 'exams', tab: 'interactive' })}
+                      onClick={() =>
+                        onNavigate({
+                          name: 'exams',
+                          tab: 'interactive',
+                          subject: subject.code,
+                        })
+                      }
                     >
                       ทำข้อสอบ
                     </button>

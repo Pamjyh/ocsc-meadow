@@ -55,6 +55,8 @@ export function ExamRunnerView({
   const [scratchOpen, setScratchOpen] = useState(false);
   const [scratchStrokesByQ, setScratchStrokesByQ] = useState<Record<string, ScratchStroke[]>>({});
   const [scratchNotesByQ, setScratchNotesByQ] = useState<Record<string, string>>({});
+  const [autoAdvance, setAutoAdvance] = useState(false);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
 
   const questionSecondsRef = useRef<Record<string, number>>({});
   const activeQIdRef = useRef<string | null>(null);
@@ -78,6 +80,15 @@ export function ExamRunnerView({
   );
   const endAtMsRef = useRef<number | null>(null);
   const submittedRef = useRef(false);
+  const autoAdvanceTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceTimerRef.current !== null) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+      }
+    };
+  }, []);
 
   // Load exam questions (cache/seed immediate, remote fallback)
   useEffect(() => {
@@ -231,23 +242,112 @@ export function ExamRunnerView({
     return () => window.clearInterval(id);
   }, [mode, submittedAttempt, detail, handleSubmit]);
 
-  const selectChoice = (questionId: string, choice: ChoiceKey) => {
-    playUiSound('tap');
-    const nextAnswers = { ...answers, [questionId]: choice };
-    setAnswers(nextAnswers);
-    persistSession(nextAnswers, flaggedIds, remainingSeconds);
-  };
+  const selectChoice = useCallback(
+    (questionId: string, choice: ChoiceKey) => {
+      playUiSound('tap');
+      const nextAnswers = { ...answers, [questionId]: choice };
+      setAnswers(nextAnswers);
+      setConfirmSubmitOpen(false);
+      persistSession(nextAnswers, flaggedIds, remainingSeconds);
+      if (autoAdvanceTimerRef.current !== null) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+        autoAdvanceTimerRef.current = null;
+      }
+      if (autoAdvance && detail && currentIndex < detail.questions.length - 1) {
+        autoAdvanceTimerRef.current = window.setTimeout(() => {
+          autoAdvanceTimerRef.current = null;
+          setCurrentIndex((i) => Math.min(detail.questions.length - 1, i + 1));
+        }, 160);
+      }
+    },
+    [answers, autoAdvance, currentIndex, detail, flaggedIds, persistSession, remainingSeconds],
+  );
 
-  const toggleFlag = (questionId: string) => {
-    const nextFlagged = flaggedIds.includes(questionId)
-      ? flaggedIds.filter((id) => id !== questionId)
-      : [...flaggedIds, questionId];
-    setFlaggedIds(nextFlagged);
-    persistSession(answers, nextFlagged, remainingSeconds);
-  };
+  const toggleFlag = useCallback(
+    (questionId: string) => {
+      const nextFlagged = flaggedIds.includes(questionId)
+        ? flaggedIds.filter((id) => id !== questionId)
+        : [...flaggedIds, questionId];
+      setFlaggedIds(nextFlagged);
+      persistSession(answers, nextFlagged, remainingSeconds);
+    },
+    [answers, flaggedIds, persistSession, remainingSeconds],
+  );
+
+  const requestSubmit = useCallback(() => {
+    const total = detail?.questions.length ?? 0;
+    const answered = Object.keys(answers).length;
+    if (answered < total) {
+      setConfirmSubmitOpen(true);
+      return;
+    }
+    handleSubmit(answers);
+  }, [answers, detail, handleSubmit]);
+
+  const jumpToFirstUnanswered = useCallback(() => {
+    if (!detail) return;
+    const idx = detail.questions.findIndex((q) => !answers[q.id]);
+    if (idx >= 0) {
+      setCurrentIndex(idx);
+    }
+    setConfirmSubmitOpen(false);
+  }, [answers, detail]);
 
   const questions = detail?.questions ?? [];
   const currentQ = questions[currentIndex] ?? null;
+
+  // Keyboard shortcuts while answering: A-D/1-4 choose, ←/→ navigate, F flag, S scratchpad
+  useEffect(() => {
+    if (submittedAttempt || !currentQ) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      const choiceMap: Record<string, ChoiceKey> = {
+        a: 'A',
+        b: 'B',
+        c: 'C',
+        d: 'D',
+        '1': 'A',
+        '2': 'B',
+        '3': 'C',
+        '4': 'D',
+      };
+      const picked = choiceMap[key];
+      if (picked) {
+        e.preventDefault();
+        selectChoice(currentQ.id, picked);
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setCurrentIndex((i) => Math.min(questions.length - 1, i + 1));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setCurrentIndex((i) => Math.max(0, i - 1));
+      } else if (key === 'f') {
+        e.preventDefault();
+        toggleFlag(currentQ.id);
+      } else if (key === 's') {
+        e.preventDefault();
+        setScratchOpen((v) => !v);
+      } else if (e.key === 'Escape' && confirmSubmitOpen) {
+        setConfirmSubmitOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmSubmitOpen, currentQ, questions.length, selectChoice, submittedAttempt, toggleFlag]);
 
   // Track active seconds per question (pauses automatically when browser tab is hidden)
   useEffect(() => {
@@ -549,8 +649,20 @@ export function ExamRunnerView({
                 <button
                   type="button"
                   className={`study-action-btn${
+                    autoAdvance ? ' study-action-btn--done' : ''
+                  }`}
+                  aria-pressed={autoAdvance}
+                  onClick={() => setAutoAdvance((v) => !v)}
+                  title="เลือกคำตอบแล้วเลื่อนไปข้อถัดไปอัตโนมัติ"
+                >
+                  {autoAdvance ? '⚡ เลื่อนข้ออัตโนมัติ: เปิด' : '⚡ เลื่อนข้ออัตโนมัติ'}
+                </button>
+                <button
+                  type="button"
+                  className={`study-action-btn${
                     flaggedIds.includes(currentQ.id) ? ' study-action-btn--bm' : ''
                   }`}
+                  aria-pressed={flaggedIds.includes(currentQ.id)}
                   onClick={() => toggleFlag(currentQ.id)}
                 >
                   {flaggedIds.includes(currentQ.id) ? '★ ปักธงทบทวนแล้ว' : '☆ ปักธงทบทวน'}
@@ -612,11 +724,64 @@ export function ExamRunnerView({
                 <button
                   type="button"
                   className="study-nav-btn study-nav-btn--primary"
-                  onClick={() => handleSubmit(answers)}
+                  onClick={requestSubmit}
                 >
                   ส่งข้อสอบและดูเฉลยละเอียด
                 </button>
               )}
+            </div>
+
+            {confirmSubmitOpen && (
+              <div
+                role="alertdialog"
+                aria-label="ยืนยันการส่งข้อสอบ"
+                style={{
+                  marginTop: 12,
+                  padding: '12px 14px',
+                  borderRadius: 14,
+                  background: 'rgba(254, 243, 224, 0.92)',
+                  border: '1px solid rgba(200, 125, 32, 0.38)',
+                  color: '#5c3405',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }}
+              >
+                <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>
+                  ยังมีอีก {questions.length - answeredCount} ข้อที่ยังไม่ได้ตอบ ต้องการส่งข้อสอบเลยไหม?
+                </span>
+                <div style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="study-nav-btn"
+                    onClick={jumpToFirstUnanswered}
+                  >
+                    ไปข้อที่ยังไม่ตอบ
+                  </button>
+                  <button
+                    type="button"
+                    className="study-nav-btn study-nav-btn--primary"
+                    onClick={() => {
+                      setConfirmSubmitOpen(false);
+                      handleSubmit(answers);
+                    }}
+                  >
+                    ส่งข้อสอบเลย
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div
+              style={{
+                marginTop: 10,
+                fontSize: '0.76rem',
+                color: 'var(--text-muted)',
+              }}
+            >
+              คีย์ลัด: A–D / 1–4 เลือกคำตอบ · ← / → เปลี่ยนข้อ · F ปักธง · S กระดานทดเลข
             </div>
 
             {scratchOpen && (
@@ -665,7 +830,7 @@ export function ExamRunnerView({
           <button
             type="button"
             className="exam-btn-timed"
-            onClick={() => handleSubmit(answers)}
+            onClick={requestSubmit}
           >
             ส่งข้อสอบ ({answeredCount}/{questions.length})
           </button>
