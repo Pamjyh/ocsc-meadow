@@ -129,9 +129,24 @@ function splitTableRow(line: string): string[] {
     .map((cell) => formatInlineMarkdown(escapeHtml(cell.trim())));
 }
 
+function isTableStart(lines: string[], idx: number): boolean {
+  const line = lines[idx] ?? '';
+  const nextLine = lines[idx + 1] ?? '';
+  return line.includes('|') && isTableSeparator(nextLine);
+}
+
+const BULLET_RE = /^(\s*)[-*]\s+(.+)$/;
+const ORDERED_DOT_RE = /^\d+\.\s+(.+)$/;
+const ORDERED_PAREN_RE = /^(\d+)\)\s+(.+)$/;
+
+function isListLine(line: string): boolean {
+  return BULLET_RE.test(line) || ORDERED_DOT_RE.test(line) || ORDERED_PAREN_RE.test(line);
+}
+
 /**
  * Renders exam prompt & explanation Markdown safely:
- * supports Markdown tables (for ก.พ. data analysis questions), bold, italic, and line breaks.
+ * supports Markdown tables (for ก.พ. data analysis questions), unordered lists (with 1-level nesting),
+ * ordered lists (`1.` and `1)`), bold, italic, inline code, and line breaks.
  */
 export function renderQuestionMarkdown(markdown: string): string {
   if (!markdown) return '';
@@ -141,10 +156,9 @@ export function renderQuestionMarkdown(markdown: string): string {
 
   while (i < lines.length) {
     const line = lines[i] ?? '';
-    const nextLine = lines[i + 1] ?? '';
 
-    // Detect Markdown table block
-    if (line.includes('|') && isTableSeparator(nextLine)) {
+    // 1. Markdown table block
+    if (isTableStart(lines, i)) {
       const headers = splitTableRow(line);
       i += 2;
       const rows: string[][] = [];
@@ -165,12 +179,73 @@ export function renderQuestionMarkdown(markdown: string): string {
       continue;
     }
 
-    // Collect contiguous paragraph lines
+    // 2. Unordered bullet list (`- ` or `* `, with 1 level of nested indented items)
+    if (BULLET_RE.test(line)) {
+      interface BulletItem {
+        html: string;
+        children: string[];
+      }
+      const items: BulletItem[] = [];
+      while (i < lines.length) {
+        const m = (lines[i] ?? '').match(BULLET_RE);
+        if (!m) break;
+        const indent = m[1]?.length ?? 0;
+        const content = formatInlineMarkdown(escapeHtml(m[2] ?? ''));
+        if (indent >= 2 && items.length > 0) {
+          items[items.length - 1]!.children.push(content);
+        } else {
+          items.push({ html: content, children: [] });
+        }
+        i += 1;
+      }
+      const lis = items
+        .map((item) => {
+          const nested =
+            item.children.length > 0
+              ? `<ul class="md-sublist">${item.children.map((c) => `<li>${c}</li>`).join('')}</ul>`
+              : '';
+          return `<li>${item.html}${nested}</li>`;
+        })
+        .join('');
+      blocks.push(`<ul class="md-list md-list--bullet">${lis}</ul>`);
+      continue;
+    }
+
+    // 3. Ordered list (`1. `, `2. `)
+    if (ORDERED_DOT_RE.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length) {
+        const m = (lines[i] ?? '').match(ORDERED_DOT_RE);
+        if (!m) break;
+        items.push(`<li>${formatInlineMarkdown(escapeHtml(m[1] ?? ''))}</li>`);
+        i += 1;
+      }
+      blocks.push(`<ol class="md-list md-list--ordered">${items.join('')}</ol>`);
+      continue;
+    }
+
+    // 4. Parenthesized numbered list (`1) `, `2) ` — common in OCSC condition prompts)
+    if (ORDERED_PAREN_RE.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length) {
+        const m = (lines[i] ?? '').match(ORDERED_PAREN_RE);
+        if (!m) break;
+        const num = escapeHtml(m[1] ?? '');
+        const content = formatInlineMarkdown(escapeHtml(m[2] ?? ''));
+        items.push(`<li><span class="md-paren-num">${num})</span><span class="md-paren-body">${content}</span></li>`);
+        i += 1;
+      }
+      blocks.push(`<ol class="md-list md-list--paren">${items.join('')}</ol>`);
+      continue;
+    }
+
+    // 5. Contiguous paragraph lines
     const paraLines: string[] = [];
     while (
       i < lines.length &&
       (lines[i] ?? '').trim() !== '' &&
-      !((lines[i] ?? '').includes('|') && isTableSeparator(lines[i + 1] ?? ''))
+      !isTableStart(lines, i) &&
+      !isListLine(lines[i] ?? '')
     ) {
       paraLines.push(formatInlineMarkdown(escapeHtml(lines[i] ?? '')));
       i += 1;
@@ -178,5 +253,5 @@ export function renderQuestionMarkdown(markdown: string): string {
     blocks.push(`<p>${paraLines.join('<br />')}</p>`);
   }
 
-  return blocks.join('\n');
+  return blocks.join('');
 }

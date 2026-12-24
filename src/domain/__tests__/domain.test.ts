@@ -173,4 +173,31 @@ describe('sanitize & Markdown table renderer (F4)', () => {
     expect(html).toContain('<strong>5 * 4</strong>');
     expect(html).not.toContain('<em>');
   });
+
+  it('renders bullet lists, nested sub-items, ordered lists, and paren lists cleanly', () => {
+    const md = [
+      'เงื่อนไข:',
+      '1) บอยนั่งติดกับดาว',
+      '2) แชมป์นั่งเก้าอี้หมายเลข 4',
+      '',
+      'สรุป:',
+      '- **ข้อสรุปที่ 1:** จริงแน่นอน',
+      '- **ข้อสรุปที่ 2:** ไม่แน่ชัด',
+      '  - ถ้า A=5 → A > C',
+      '  - ถ้า A=1 → A < C',
+      '',
+      'ขั้นตอน:',
+      '1. แปลงค่า <script>bad</script>',
+      '2. แทนในสูตร `n² + 1`',
+    ].join('\n');
+    const html = renderQuestionMarkdown(md);
+    expect(html).toContain('<ol class="md-list md-list--paren">');
+    expect(html).toContain('<span class="md-paren-num">1)</span>');
+    expect(html).toContain('<ul class="md-list md-list--bullet">');
+    expect(html).toContain('<ul class="md-sublist"><li>ถ้า A=5 → A &gt; C</li><li>ถ้า A=1 → A &lt; C</li></ul>');
+    expect(html).toContain('<ol class="md-list md-list--ordered">');
+    expect(html).toContain('&lt;script&gt;bad&lt;/script&gt;');
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('<code>n² + 1</code>');
+  });
 });

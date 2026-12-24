@@ -129,6 +129,7 @@
 .exam-card {
   border-radius: 24px;
   padding: 22px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -344,33 +345,19 @@
 .runner-question-card {
   border-radius: 24px;
   padding: 26px 28px;
+  min-width: 0;
 }
 
 .runner-prompt {
-  font-size: 1.08rem;
-  line-height: 1.8;
+  font-size: 1.06rem;
+  line-height: 1.78;
   color: #122436;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 .runner-prompt table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 12px 0;
-  font-size: 0.94rem;
-  background: rgba(255, 255, 255, 0.56);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.runner-prompt th,
-.runner-prompt td {
-  border: 1px solid rgba(22, 48, 72, 0.14);
-  padding: 8px 12px;
-  text-align: left;
-}
-
-.runner-prompt th {
-  background: rgba(255, 255, 255, 0.78);
+  margin: 0;
 }
 
 .runner-img {
@@ -390,6 +377,7 @@
 
 .runner-choice-btn {
   width: 100%;
+  min-width: 0;
   min-height: 48px;
   text-align: left;
   display: flex;
@@ -402,8 +390,14 @@
   color: #14283c;
   font-size: 1rem;
   line-height: 1.55;
+  overflow-wrap: break-word;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   transition: all 180ms ease;
+}
+
+.runner-choice-btn > span:last-child {
+  min-width: 0;
+  flex: 1;
 }
 
 .runner-choice-btn:hover {
@@ -491,6 +485,7 @@
 .review-item {
   border-radius: 22px;
   padding: 22px 24px;
+  min-width: 0;
 }
 
 .review-explanation {
@@ -500,7 +495,9 @@
   background: rgba(255, 255, 255, 0.62);
   border-left: 4px solid var(--accent-meadow);
   font-size: 0.96rem;
-  line-height: 1.75;
+  line-height: 1.72;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 @media (max-width: 900px) {

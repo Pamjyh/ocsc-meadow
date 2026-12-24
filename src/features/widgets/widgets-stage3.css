@@ -147,7 +147,8 @@
   font-size: 0.96rem;
   line-height: 1.65;
   color: #102436;
-  white-space: pre-line;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 .quick-study-choices {
@@ -158,6 +159,7 @@
 
 .quick-choice-btn {
   text-align: left;
+  min-width: 0;
   padding: 10px 12px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.86);
@@ -168,6 +170,7 @@
   align-items: flex-start;
   gap: 8px;
   line-height: 1.45;
+  overflow-wrap: break-word;
 }
 
 .quick-choice-btn:hover:not(:disabled) {
@@ -218,7 +221,8 @@
 
 .quick-study-explain-text {
   margin: 0;
-  white-space: pre-line;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 @media (max-width: 640px) {
